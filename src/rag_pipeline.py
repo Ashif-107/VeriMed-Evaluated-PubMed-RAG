@@ -8,6 +8,20 @@ from generate import get_generator
 import os
 
 
+def load_env():
+    """Load .env file if it exists (manual parser, no dependency needed)."""
+    env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
+    if os.path.exists(env_path):
+        with open(env_path) as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    key, _, val = line.partition("=")
+                    key, val = key.strip(), val.strip().strip("\"'")
+                    if key == "GROQ_API_KEY":
+                        os.environ.setdefault("GROQ_API_KEY", val)
+
+
 class RAGPipeline:
     """
     End-to-end RAG system.
@@ -58,6 +72,7 @@ class RAGPipeline:
 
 # --- Interactive CLI ---
 if __name__ == "__main__":
+    load_env()
     api_key = os.environ.get("GROQ_API_KEY")
     if not api_key:
         print("=" * 60)
@@ -68,7 +83,6 @@ if __name__ == "__main__":
         print("  2. Sign up and create an API key")
         print("  3. Set it as an environment variable:")
         print("     $env:GROQ_API_KEY = 'gsk_your_key_here'")
-        print("\nOr create a .env file (we'll add this later).")
         exit(1)
 
     rag = RAGPipeline(api_key)
@@ -79,7 +93,7 @@ if __name__ == "__main__":
     print("=" * 60)
 
     while True:
-        q = input("\n❓ Your question: ").strip()
+        q = input("\n> Your question: ").strip()
         if q.lower() in ("exit", "quit", "q"):
             print("Goodbye!")
             break
@@ -87,11 +101,11 @@ if __name__ == "__main__":
         if not q:
             continue
 
-        print("\n⏳ Searching and generating...")
+        print("\nSearching and generating...")
         result = rag.query(q)
 
         print(f"\n{'='*60}")
-        print(f"📋 Answer:")
+        print(f"Answer:")
         print(result["answer"])
         print(f"\n📚 Sources: {', '.join(result['citations'])}")
         print(f"{'='*60}")

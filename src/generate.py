@@ -6,8 +6,26 @@ Call Groq's LLM with retrieved context to generate an answer with citations.
 import os
 from groq import Groq
 
+
+def _load_env():
+    """Load .env from project root if env var not already set."""
+    if os.environ.get("GROQ_API_KEY"):
+        return
+    env_path = os.path.join(os.path.dirname(os.path.dirname(__file__)), ".env")
+    if os.path.exists(env_path):
+        with open(env_path) as f:
+            for line in f:
+                line = line.strip()
+                if line and not line.startswith("#") and "=" in line:
+                    key, _, val = line.partition("=")
+                    if key.strip() == "GROQ_API_KEY":
+                        os.environ.setdefault("GROQ_API_KEY", val.strip().strip("\"'"))
+
+
+_load_env()
+
 # Groq API config
-MODEL_NAME = "mixtral-8x7b-32768"  # Free tier, 32K context window
+MODEL_NAME = "llama-3.3-70b-versatile"  # Free tier, 128K context
 TEMPERATURE = 0.3  # Low temp = factual, deterministic answers
 
 

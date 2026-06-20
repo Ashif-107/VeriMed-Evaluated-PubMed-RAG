@@ -31,7 +31,7 @@ def main():
     # --- Create embeddings ---
     texts = [chunk["text"] for chunk in chunks]
 
-    print(f"Embedding {len(texts)} chunks (this may take a minute)...")
+    print(f"Embedding {len(texts)} chunks...")
     embeddings = model.encode(texts, show_progress_bar=True)
 
     print(f"Embedding shape: {embeddings.shape}")

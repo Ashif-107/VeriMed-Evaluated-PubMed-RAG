@@ -1,8 +1,7 @@
 """
 Step 3: Vector Database
-Store embeddings in ChromaDB for fast retrieval.
-Input:  data/embeddings.npy, data/embedding_meta.json
-Output: chroma_db/  (persistent ChromaDB collection)
+Store chunks in ChromaDB with a registered embedding function.
+This lets queries use query_texts= instead of manual embedding.
 """
 
 import json
@@ -11,92 +10,78 @@ import numpy as np
 
 DATA_DIR = "data"
 CHROMA_DIR = "chroma_db"
-
-# ChromaDB will use the same embedding function for queries later
-# But for now, we store our pre-computed embeddings directly
+COLLECTION_NAME = "medical_rag"
+EMBED_MODEL = "all-MiniLM-L6-v2"
 
 
 def main():
-    # --- Load embeddings and metadata ---
-    embeddings = np.load(os.path.join(DATA_DIR, "embeddings.npy"))
-    with open(os.path.join(DATA_DIR, "embedding_meta.json"), "r", encoding="utf-8") as f:
-        meta = json.load(f)
+    # --- Load chunks (from ingest) ---
+    with open(os.path.join(DATA_DIR, "chunks.json"), "r", encoding="utf-8") as f:
+        chunks = json.load(f)
+    print(f"Loaded {len(chunks)} chunks")
 
-    print(f"Loaded {embeddings.shape[0]} embeddings (dim: {embeddings.shape[1]})")
+    # --- Embed everything ---
+    from sentence_transformers import SentenceTransformer
 
-    # --- Initialize ChromaDB ---
+    model = SentenceTransformer(EMBED_MODEL)
+    texts = [c["text"] for c in chunks]
+    embeddings = model.encode(texts, show_progress_bar=True)
+    print(f"Embedded: {embeddings.shape}")
+
+    # --- Store in ChromaDB with embedding function ---
     import chromadb
     from chromadb.config import Settings
+    from chromadb.utils.embedding_functions import SentenceTransformerEmbeddingFunction
 
-    # Create persistent client (saves to disk)
+    embedding_fn = SentenceTransformerEmbeddingFunction(model_name=EMBED_MODEL)
+
     client = chromadb.PersistentClient(
         path=CHROMA_DIR,
         settings=Settings(anonymized_telemetry=False),
     )
 
-    # Create or reset collection
-    collection_name = "medical_rag"
     try:
-        client.delete_collection(collection_name)
-        print(f"Deleted existing collection '{collection_name}'")
+        client.delete_collection(COLLECTION_NAME)
+        print(f"Deleted existing collection")
     except Exception:
-        pass  # Collection didn't exist yet
+        pass
 
     collection = client.create_collection(
-        name=collection_name,
-        metadata={"hnsw:space": "cosine"},  # Use cosine similarity for search
+        name=COLLECTION_NAME,
+        embedding_function=embedding_fn,
+        metadata={"hnsw:space": "cosine"},
     )
-    print(f"Created collection '{collection_name}' with cosine similarity")
 
-    # --- Add documents to ChromaDB ---
-    ids = [m["id"] for m in meta]
-    texts = [m["text"] for m in meta]
-    sources = [m["source"] for m in meta]
-    chunk_indices = [m["chunk_index"] for m in meta]
+    ids = [c["id"] for c in chunks]
+    metadatas = [{"source": c["source"], "chunk_index": c["chunk_index"]} for c in chunks]
 
-    # ChromaDB expects: ids, embeddings, documents, metadatas
-    metadatas = [
-        {"source": m["source"], "chunk_index": m["chunk_index"]}
-        for m in meta
-    ]
-
+    # Pass both pre-computed embeddings AND the embedding function
+    # ChromaDB stores the vectors but registers the function for future queries
     collection.add(
         ids=ids,
-        embeddings=embeddings.tolist(),  # numpy -> list
+        embeddings=embeddings.tolist(),
         documents=texts,
         metadatas=metadatas,
     )
 
-    print(f"Added {len(ids)} chunks to ChromaDB collection '{collection_name}'")
-    print(f"Collection count: {collection.count()}")
+    print(f"Added {collection.count()} chunks to '{COLLECTION_NAME}'")
 
-    # --- Test retrieval: find similar chunks for a sample query ---
-    test_query = "What are the treatment options for type 2 diabetes?"
-    print(f"\n--- Test Query ---")
-    print(f"Query: {test_query}")
-
-    # We need to embed the query using the same model
-    from sentence_transformers import SentenceTransformer
-    model = SentenceTransformer("all-MiniLM-L6-v2")
-    query_embedding = model.encode(test_query).tolist()
-
+    # --- Test with query_texts (ChromaDB embeds the query using the function) ---
+    print("\n--- Test query ---")
     results = collection.query(
-        query_embeddings=[query_embedding],
+        query_texts=["What medications treat type 2 diabetes?"],
         n_results=3,
         include=["documents", "metadatas", "distances"],
     )
-
-    print(f"\nTop 3 results:")
-    for i, (doc, meta_info, dist) in enumerate(zip(
+    for i, (doc, meta, dist) in enumerate(zip(
         results["documents"][0],
         results["metadatas"][0],
         results["distances"][0],
     )):
-        print(f"\n  #{i+1} (distance: {dist:.4f})")
-        print(f"  Source: {meta_info['source']}")
-        print(f"  Text: {doc[:200]}...")
+        print(f"  #{i+1} (dist: {dist:.4f}) [{meta['source']}]")
+        print(f"    {doc[:150]}...")
 
-    print(f"\nChromaDB collection stored at: {os.path.abspath(CHROMA_DIR)}")
+    print(f"\nStored at {os.path.abspath(CHROMA_DIR)}")
 
 
 if __name__ == "__main__":
