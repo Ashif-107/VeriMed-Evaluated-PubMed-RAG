@@ -6,11 +6,15 @@ Runs all test questions through the pipeline, then scores with Ragas.
 import json
 import os
 import sys
+import warnings
+
+warnings.filterwarnings("ignore")
 
 sys.path.insert(0, "src")
 
 TEST_SET_FILE = "tests/test_set.json"
 RESULTS_FILE = "test_results/evaluation_results.json"
+RAW_FILE = "test_results/raw_pipeline_outputs.json"
 
 
 def load_env():
@@ -32,7 +36,6 @@ def main():
         print("ERROR: GROQ_API_KEY not found")
         sys.exit(1)
 
-    # Configure Groq for Ragas
     os.environ["OPENAI_API_KEY"] = api_key
     os.environ["OPENAI_BASE_URL"] = "https://api.groq.com/openai/v1"
 
@@ -62,7 +65,7 @@ def main():
 
         print(f"  Answer: {result['answer'][:80]}...")
 
-    # Save raw results (before Ragas scoring)
+    # Save raw pipeline outputs (before Ragas scoring)
     raw = []
     for i in range(len(questions)):
         raw.append({
@@ -71,9 +74,9 @@ def main():
             "contexts": contexts[i],
             "ground_truth": ground_truths[i],
         })
-    with open(RESULTS_FILE, "w", encoding="utf-8") as f:
+    with open(RAW_FILE, "w", encoding="utf-8") as f:
         json.dump(raw, f, indent=2, ensure_ascii=False)
-    print(f"\nSaved raw results to {RESULTS_FILE}")
+    print(f"\nSaved raw pipeline outputs to {RAW_FILE}")
 
     # Run Ragas evaluation
     print("\n--- Running Ragas Evaluation ---")
@@ -85,16 +88,22 @@ def main():
         context_precision,
         context_recall,
     )
-    from ragas.llms import llm_factory
-    from openai import OpenAI
 
-    # Create judge LLM using Groq
-    client = OpenAI(api_key=api_key, base_url="https://api.groq.com/openai/v1")
-    ragas_llm = llm_factory("llama-3.3-70b-versatile", client=client, max_tokens=2048)
+    from langchain_groq import ChatGroq
+    from ragas.llms.base import LangchainLLMWrapper
+
+    judge_llm = ChatGroq(
+        model="llama-3.1-8b-instant",
+        groq_api_key=api_key,
+        max_tokens=1024,
+    )
+    ragas_llm = LangchainLLMWrapper(langchain_llm=judge_llm)
 
     # Assign judge to each metric
-    for metric in [faithfulness, answer_relevancy, context_precision, context_recall]:
-        metric.llm = ragas_llm
+    faithfulness.llm = ragas_llm
+    context_precision.llm = ragas_llm
+    context_recall.llm = ragas_llm
+    answer_relevancy.llm = ragas_llm
 
     # Build dataset (Ragas 0.4.x column names)
     data = {

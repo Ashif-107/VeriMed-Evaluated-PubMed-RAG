@@ -25,7 +25,7 @@ def _load_env():
 _load_env()
 
 # Groq API config
-MODEL_NAME = "llama-3.3-70b-versatile"  # Free tier, 128K context
+MODEL_NAME = "llama-3.1-8b-instant"  # 8B model - faster, lower token cost
 TEMPERATURE = 0.3  # Low temp = factual, deterministic answers
 
 
