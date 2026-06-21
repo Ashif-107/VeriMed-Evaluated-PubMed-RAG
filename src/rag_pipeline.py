@@ -64,7 +64,7 @@ class RAGPipeline:
             "answer": result["answer"],
             "citations": result["citations"],
             "chunks_used": [
-                {"source": c["source"], "score": c["score"], "text_preview": c["text"][:100]}
+                {"source": c["source"], "score": c["score"], "text": c["text"]}
                 for c in chunks
             ],
         }

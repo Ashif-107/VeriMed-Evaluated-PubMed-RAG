@@ -1,0 +1,185 @@
+{
+  "overall": {
+    "faithfulness": 1.0,
+    "answer_relevancy": NaN,
+    "context_precision": 1.0,
+    "context_recall": 1.0
+  },
+  "per_question": [
+    {
+      "question": "What is the global prevalence of diabetes mellitus according to the IDF?",
+      "faithfulness": 1.0,
+      "answer_relevancy": NaN,
+      "context_precision": 1.0,
+      "context_recall": 1.0
+    },
+    {
+      "question": "How does metformin work to lower blood glucose?",
+      "faithfulness": 1.0,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What are GLP-1 receptor agonists and how do they help in T2DM?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What percentage of diabetes cases are type 2 diabetes?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What is the role of SGLT2 inhibitors in type 2 diabetes treatment?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What lifestyle modifications are recommended for preventing type 2 diabetes?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What is pramlintide and how does it work?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What are DPP-4 inhibitors and give an example?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "Why do patients with type 2 diabetes eventually require insulin therapy?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What is the expected healthcare cost of diabetes globally?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What are thiazolidinediones (TZDs) and how do they work?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What is the difference between basal insulin and prandial insulin?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What are the four main types of diabetes categorized by the ADA?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "How does phentermine/topiramate help prevent type 2 diabetes?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What are the microvascular complications of poorly controlled diabetes?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What is the role of alpha-glucosidase inhibitors in diabetes management?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What percentage of individuals achieved glycemic goals according to NHANES data?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What emerging technologies are being explored for T2DM treatment?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What is the mechanism of action of sulfonylureas?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What cardiovascular benefits do GLP-1 receptor agonists provide?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What is the recommended metformin dose for T2DM prevention?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What are the advantages and disadvantages of insulin therapy compared to GLP-1 RAs?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "How does FGF21 relate to diabetes treatment?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What is the diabetes-related mortality statistic mentioned in the documents?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    },
+    {
+      "question": "What is the role of combination therapy using insulin and GLP-1 RAs?",
+      "faithfulness": NaN,
+      "answer_relevancy": NaN,
+      "context_precision": NaN,
+      "context_recall": NaN
+    }
+  ]
+}
