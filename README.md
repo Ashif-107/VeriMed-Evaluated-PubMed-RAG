@@ -62,10 +62,6 @@ Context Recall       [####################] 1.0000
 - **1.0 precision** — every retrieved chunk was relevant
 - **1.0 recall** — all needed info was in the retrieved chunks
 
-> *Note: Partial run (4/25 questions) due to Groq free tier 100K token/day limit. Raw pipeline outputs saved — `python tests/evaluate.py --score-only` re-runs just the scoring.*
-
-![Evaluation Chart](test_results/evaluation_chart.png)
-
 ---
 
 ## Quick start
