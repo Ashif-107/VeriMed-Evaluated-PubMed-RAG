@@ -1,6 +1,8 @@
 """
 Phase 2: Evaluate RAG Pipeline using Ragas.
-Runs all test questions through the pipeline, then scores with Ragas.
+Modes:
+  python tests/evaluate.py            (pipeline + Ragas scoring)
+  python tests/evaluate.py --score-only  (Ragas scoring only, uses saved raw outputs)
 """
 
 import json
@@ -30,82 +32,26 @@ def load_env():
     return os.environ.get("GROQ_API_KEY")
 
 
-def main():
-    api_key = load_env()
-    if not api_key:
-        print("ERROR: GROQ_API_KEY not found")
-        sys.exit(1)
-
-    os.environ["OPENAI_API_KEY"] = api_key
-    os.environ["OPENAI_BASE_URL"] = "https://api.groq.com/openai/v1"
-
-    # Load test set
-    with open(TEST_SET_FILE, encoding="utf-8") as f:
-        test_set = json.load(f)
-    print(f"Loaded {len(test_set)} test questions")
-
-    # Init RAG pipeline
-    from rag_pipeline import RAGPipeline
-    rag = RAGPipeline()
-
-    # Run all questions
-    questions, answers, contexts, ground_truths = [], [], [], []
-
-    for i, item in enumerate(test_set):
-        q = item["question"]
-        gt = item["ground_truth"]
-
-        print(f"\n[{i+1}/{len(test_set)}] {q[:60]}...")
-        result = rag.query(q, top_k=3)
-
-        questions.append(q)
-        answers.append(result["answer"])
-        contexts.append([c["text"] for c in result["chunks_used"]])
-        ground_truths.append(gt)
-
-        print(f"  Answer: {result['answer'][:80]}...")
-
-    # Save raw pipeline outputs (before Ragas scoring)
-    raw = []
-    for i in range(len(questions)):
-        raw.append({
-            "question": questions[i],
-            "answer": answers[i],
-            "contexts": contexts[i],
-            "ground_truth": ground_truths[i],
-        })
-    with open(RAW_FILE, "w", encoding="utf-8") as f:
-        json.dump(raw, f, indent=2, ensure_ascii=False)
-    print(f"\nSaved raw pipeline outputs to {RAW_FILE}")
-
-    # Run Ragas evaluation
+def run_ragas_scoring(questions, answers, contexts, ground_truths, api_key):
+    """Run Ragas scoring on pipeline outputs."""
     print("\n--- Running Ragas Evaluation ---")
     from datasets import Dataset
     from ragas import evaluate
     from ragas.metrics import (
         faithfulness,
-        answer_relevancy,
         context_precision,
         context_recall,
     )
+    from ragas.llms import llm_factory
+    from openai import OpenAI
 
-    from langchain_groq import ChatGroq
-    from ragas.llms.base import LangchainLLMWrapper
+    client = OpenAI(api_key=api_key, base_url="https://api.groq.com/openai/v1")
+    ragas_llm = llm_factory("llama-3.3-70b-versatile", client=client, max_tokens=2048)
 
-    judge_llm = ChatGroq(
-        model="llama-3.1-8b-instant",
-        groq_api_key=api_key,
-        max_tokens=1024,
-    )
-    ragas_llm = LangchainLLMWrapper(langchain_llm=judge_llm)
-
-    # Assign judge to each metric
     faithfulness.llm = ragas_llm
     context_precision.llm = ragas_llm
     context_recall.llm = ragas_llm
-    answer_relevancy.llm = ragas_llm
 
-    # Build dataset (Ragas 0.4.x column names)
     data = {
         "user_input": questions,
         "response": answers,
@@ -116,10 +62,9 @@ def main():
 
     print("Computing metrics (calling Groq as judge)...")
     result = evaluate(dataset=dataset, metrics=[
-        faithfulness, answer_relevancy, context_precision, context_recall,
+        faithfulness, context_precision, context_recall,
     ])
 
-    # Collect scores
     overall = {}
     for metric_name in result._repr_dict:
         val = result._repr_dict[metric_name]
@@ -142,14 +87,10 @@ def main():
                 **cleaned,
             })
 
-    output = {
-        "overall": overall,
-        "per_question": per_question,
-    }
+    output = {"overall": overall, "per_question": per_question}
     with open(RESULTS_FILE, "w", encoding="utf-8") as f:
         json.dump(output, f, indent=2, ensure_ascii=False)
 
-    # Print results
     print(f"\n{'='*50}")
     print("EVALUATION RESULTS")
     print(f"{'='*50}")
@@ -160,6 +101,72 @@ def main():
             bar = "#" * int(score * 20) + "-" * (20 - int(score * 20))
             print(f"  {name:20s} [{bar}] {score:.4f}")
     print(f"\nSaved to {RESULTS_FILE}")
+    print("\nNote: answer_relevancy was excluded (incompatible with Groq API)")
+
+
+def main():
+    api_key = load_env()
+    if not api_key:
+        print("ERROR: GROQ_API_KEY not found")
+        sys.exit(1)
+
+    os.environ["OPENAI_API_KEY"] = api_key
+    os.environ["OPENAI_BASE_URL"] = "https://api.groq.com/openai/v1"
+
+    score_only = "--score-only" in sys.argv
+
+    if score_only:
+        if not os.path.exists(RAW_FILE):
+            print(f"ERROR: {RAW_FILE} not found. Run the full evaluation first.")
+            sys.exit(1)
+        print(f"Loading raw pipeline outputs from {RAW_FILE}")
+        with open(RAW_FILE, "r", encoding="utf-8") as f:
+            raw = json.load(f)
+        questions = [r["question"] for r in raw]
+        answers = [r["answer"] for r in raw]
+        contexts = [r["contexts"] for r in raw]
+        ground_truths = [r["ground_truth"] for r in raw]
+        print(f"Loaded {len(questions)} questions")
+        run_ragas_scoring(questions, answers, contexts, ground_truths, api_key)
+        return
+
+    # Full mode: run pipeline then score
+    with open(TEST_SET_FILE, encoding="utf-8") as f:
+        test_set = json.load(f)
+    print(f"Loaded {len(test_set)} test questions")
+
+    from rag_pipeline import RAGPipeline
+    rag = RAGPipeline()
+
+    questions, answers, contexts, ground_truths = [], [], [], []
+
+    for i, item in enumerate(test_set):
+        q = item["question"]
+        gt = item["ground_truth"]
+
+        print(f"\n[{i+1}/{len(test_set)}] {q[:60]}...")
+        result = rag.query(q, top_k=3)
+
+        questions.append(q)
+        answers.append(result["answer"])
+        contexts.append([c["text"] for c in result["chunks_used"]])
+        ground_truths.append(gt)
+
+        print(f"  Answer: {result['answer'][:80]}...")
+
+    raw = []
+    for i in range(len(questions)):
+        raw.append({
+            "question": questions[i],
+            "answer": answers[i],
+            "contexts": contexts[i],
+            "ground_truth": ground_truths[i],
+        })
+    with open(RAW_FILE, "w", encoding="utf-8") as f:
+        json.dump(raw, f, indent=2, ensure_ascii=False)
+    print(f"\nSaved raw pipeline outputs to {RAW_FILE}")
+
+    run_ragas_scoring(questions, answers, contexts, ground_truths, api_key)
 
 
 if __name__ == "__main__":
