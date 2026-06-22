@@ -34,6 +34,8 @@ PDFs/TXT → Overlapping chunks (500 tokens, 50 overlap)
 
 ---
 
+![Website Photo](/data/image.png)
+
 ## Project structure
 
 ```
